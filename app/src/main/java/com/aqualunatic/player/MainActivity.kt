@@ -44,6 +44,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import android.provider.MediaStore.Audio.Media
+import androidx.compose.foundation.text.selection.SelectionContainer
 
 // ---------- data ----------
 data class Song(val uri: Uri, val title: String, val artist: String, val album: String)
@@ -138,17 +139,33 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b)
-        enableEdgeToEdge()
-        Audio.init(applicationContext)
-        startService(Intent(this, PlayerService::class.java))
-        val sp = getSharedPreferences("aq", 0)
-        cfg = Cfg(sp); lists = Lists(sp); cfg.save()
-        perm.launch(if (Build.VERSION.SDK_INT >= 33)
-            arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
-        else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
-        setContent { App(this) }
+    super.onCreate(b)
+    val sp = getSharedPreferences("aq", 0)
+    val crash = sp.getString("crash", null)
+    if (crash != null) {
+        setContent {
+            Column(Modifier.fillMaxSize().systemBarsPadding()
+                .verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Button({ sp.edit().remove("crash").commit(); recreate() }) {
+                    Text("Очистить и запустить снова")
+                }
+                SelectionContainer { Text(crash, fontSize = 11.sp) }
+            }
+        }
+        return
     }
+    Thread.setDefaultUncaughtExceptionHandler { _, e ->
+        sp.edit().putString("crash", android.util.Log.getStackTraceString(e)).commit()
+        android.os.Process.killProcess(android.os.Process.myPid())
+    }
+    enableEdgeToEdge()
+    Audio.init(applicationContext)
+    startService(Intent(this, PlayerService::class.java))
+    cfg = Cfg(sp); lists = Lists(sp); cfg.save()
+    perm.launch(if (Build.VERSION.SDK_INT >= 33)
+        arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+    else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
+    setContent { App(this) }
 }
 
 // ---------- helpers ----------
