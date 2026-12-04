@@ -42,19 +42,25 @@ import dev.chrisbanes.haze.*
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import android.provider.MediaStore.Audio.Media
 
 // ---------- data ----------
 data class Song(val uri: Uri, val title: String, val artist: String, val album: String)
 
 fun loadSongs(c: Context): List<Song> {
     val out = mutableListOf<Song>()
-    val M = MediaStore.Audio.Media
-    c.contentResolver.query(M.EXTERNAL_CONTENT_URI,
-        arrayOf(M._ID, M.TITLE, M.ARTIST, M.ALBUM), "${M.IS_MUSIC}!=0", null, "${M.TITLE} COLLATE NOCASE")
-        ?.use { q ->
-            while (q.moveToNext()) out += Song(ContentUris.withAppendId(M.EXTERNAL_CONTENT_URI, q.getLong(0)),
-                q.getString(1) ?: "", q.getString(2) ?: "", q.getString(3) ?: "")
-        }
+    val uri = Media.EXTERNAL_CONTENT_URI
+    c.contentResolver.query(
+        uri,
+        arrayOf(Media._ID, Media.TITLE, Media.ARTIST, Media.ALBUM),
+        "${Media.IS_MUSIC}!=0", null, "${Media.TITLE} COLLATE NOCASE"
+    )?.use { q ->
+        while (q.moveToNext()) out += Song(
+            ContentUris.withAppendedId(uri, q.getLong(0)),
+            q.getString(1) ?: "", q.getString(2) ?: "", q.getString(3) ?: ""
+        )
+    }
     return out
 }
 
